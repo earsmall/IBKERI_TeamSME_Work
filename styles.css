@@ -66,9 +66,22 @@ textarea {
 }
 
 .login-panel h1 {
-  margin-bottom: 28px;
+  margin-bottom: 10px;
   color: var(--ink);
   text-align: center;
+}
+
+.login-guest-note {
+  margin: 0 0 24px;
+  color: #667481;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.login-guest-id {
+  color: #008cff;
+  font-weight: 800;
 }
 
 .eyebrow {

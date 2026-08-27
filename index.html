@@ -4,15 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IBKERI Team SME</title>
-  <link rel="stylesheet" href="styles.css?v=20260819-reading-links">
+  <link rel="stylesheet" href="styles.css?v=20260827-login-security">
+  <script>
+    (() => {
+      const url = new URL(window.location.href);
+      const hadSensitiveLoginParams = url.searchParams.has("userId") || url.searchParams.has("password");
+      if (!hadSensitiveLoginParams) return;
+      url.searchParams.delete("userId");
+      url.searchParams.delete("password");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    })();
+  </script>
 </head>
 <body>
   <main class="app-shell">
     <section class="login-view" id="loginView" aria-labelledby="loginTitle">
       <div class="login-panel">
         <h1 id="loginTitle">IBKERI Team SME</h1>
+        <p class="login-guest-note">팀원이 아니면 사번, 비밀번호 <strong class="login-guest-id">guest</strong>로 로그인 가능<br>(일부 기능 제한)</p>
 
-        <form class="login-form" id="loginForm">
+        <form class="login-form" id="loginForm" method="post" action="">
           <label for="userId">&#49324;&#48264;</label>
           <input id="userId" name="userId" type="text" autocomplete="username" placeholder="43222" required>
           <label for="userPassword">&#48708;&#48128;&#48264;&#54840;</label>
