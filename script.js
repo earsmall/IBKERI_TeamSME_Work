@@ -89,6 +89,7 @@ const LINK_SITE_SECTIONS = [
       ["한국은행", "https://www.bok.or.kr/portal/main/main.do"],
       ["은행연합회", "https://www.kfb.or.kr/main/main.php"],
       ["중소기업중앙회", "https://www.kbiz.or.kr/ko/index/index.do"],
+      ["대한상의", "https://www.korcham.net/nCham/Service/Main/appl/Main.asp"],
       ["법제처 국민참여입법센터", "https://opinion.lawmaking.go.kr/"],
       ["한국벤처캐피탈 협회", "https://www.kvca.or.kr/"],
       ["벤처투자종합포털", "https://www.vcs.go.kr/web/portal/main"],
