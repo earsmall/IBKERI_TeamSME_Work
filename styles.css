@@ -817,7 +817,7 @@ textarea:focus {
 
 .work-filters {
   display: grid;
-  grid-template-columns: 150px 150px 180px 160px 180px auto;
+  grid-template-columns: minmax(200px, 1fr) 150px 150px 180px 160px 180px auto;
   gap: 12px;
   align-items: end;
   padding: 16px;
@@ -826,6 +826,10 @@ textarea:focus {
   border: 1px solid #1f5c8f;
   border-radius: 8px;
   box-shadow: var(--shadow);
+}
+
+.work-search-field {
+  min-width: 0;
 }
 
 .work-filters label {
@@ -849,6 +853,18 @@ textarea:focus {
 .filter-reset-field {
   display: flex;
   align-items: end;
+}
+
+@media (max-width: 1400px) {
+  .work-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .work-filters {
+    grid-template-columns: 1fr;
+  }
 }
 
 .work-form .wide-field {
@@ -2920,6 +2936,23 @@ td:nth-child(5) {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+
+.work-update-search {
+  display: grid;
+  grid-template-columns: minmax(0, 360px);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.work-update-search label {
+  color: #40505f;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.work-update-search input {
+  width: 100%;
 }
 
 .work-update-table {

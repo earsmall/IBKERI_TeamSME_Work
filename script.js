@@ -397,6 +397,7 @@ const workFormMessage = document.querySelector("#workFormMessage");
 const workMarkdownControls = document.querySelectorAll("[data-work-markdown-action]");
 const cancelWorkButton = document.querySelector("#cancelWorkButton");
 const workFilters = document.querySelector("#workFilters");
+const workSearchInput = document.querySelector("#workSearchInput");
 const workFilterStartDate = document.querySelector("#workFilterStartDate");
 const workFilterEndDate = document.querySelector("#workFilterEndDate");
 const workFilterAssignee = document.querySelector("#workFilterAssignee");
@@ -514,6 +515,7 @@ const workDetailContent = document.querySelector("#workDetailContent");
 const workUpdateForm = document.querySelector("#workUpdateForm");
 const workUpdateDate = document.querySelector("#workUpdateDate");
 const workUpdateContent = document.querySelector("#workUpdateContent");
+const workUpdateSearchInput = document.querySelector("#workUpdateSearchInput");
 const workUpdateRows = document.querySelector("#workUpdateRows");
 const workUpdateEmpty = document.querySelector("#workUpdateEmpty");
 const searchInput = document.querySelector("#searchInput");
@@ -2001,6 +2003,7 @@ function showWorkDetailView(itemId) {
   deleteWorkButton.dataset.workId = item.id;
   workUpdateForm.classList.toggle("hidden", !canEdit);
   workUpdateForm.reset();
+  workUpdateSearchInput.value = "";
   delete workUpdateForm.dataset.editUpdateId;
   workUpdateDate.value = getLocalDateValue(new Date());
   saveWorkUpdateButton.textContent = "\ub4f1\ub85d";
@@ -3129,7 +3132,10 @@ function getWorkCategoryClass(category) {
 }
 
 function renderWorkUpdates(item) {
-  const updates = [...(item.updates || [])].sort((a, b) => (normalizeDateValue(b.date) || "").localeCompare(normalizeDateValue(a.date) || ""));
+  const query = workUpdateSearchInput.value.trim().toLocaleLowerCase("ko-KR");
+  const updates = [...(item.updates || [])]
+    .filter((update) => !query || String(update.title || "").toLocaleLowerCase("ko-KR").includes(query))
+    .sort((a, b) => (normalizeDateValue(b.date) || "").localeCompare(normalizeDateValue(a.date) || ""));
   const canEdit = canEditWorkItem(item);
   workUpdateRows.replaceChildren();
 
@@ -3202,6 +3208,9 @@ function renderWorkUpdates(item) {
     });
   });
 
+  workUpdateEmpty.textContent = query
+    ? "\uac80\uc0c9 \uacb0\uacfc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4."
+    : "\ub4f1\ub85d\ub41c \uc9c4\ud589 \ud604\ud669\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.";
   workUpdateEmpty.classList.toggle("hidden", updates.length > 0);
 }
 
@@ -3514,6 +3523,7 @@ function canDeleteWorkItem(item) {
 }
 
 function getFilteredWorkItems() {
+  const query = workSearchInput.value.trim().toLocaleLowerCase("ko-KR");
   const startDate = workFilterStartDate.value;
   const endDate = workFilterEndDate.value;
   const assignee = workFilterAssignee.value;
@@ -3523,7 +3533,8 @@ function getFilteredWorkItems() {
   return workItems.filter((item) => {
     const itemStart = item.noStartDate || item.alwaysOn ? "0000-01-01" : normalizeDateValue(item.startDate);
     const itemEnd = item.noEndDate || item.alwaysOn ? "9999-12-31" : normalizeDateValue(item.endDate || item.startDate);
-    return (!startDate || itemEnd >= startDate)
+    return (!query || String(item.title || "").toLocaleLowerCase("ko-KR").includes(query))
+      && (!startDate || itemEnd >= startDate)
       && (!endDate || itemStart <= endDate)
       && (!assignee || getAssigneeIds(item).includes(assignee))
       && (!status || item.status === status)
@@ -4515,6 +4526,7 @@ clearBoardFiltersButton.addEventListener("click", () => {
 });
 
 clearWorkFiltersButton.addEventListener("click", () => {
+  workSearchInput.value = "";
   workFilterStartDate.value = "";
   workFilterEndDate.value = "";
   workFilterAssignee.value = "";
@@ -4524,11 +4536,16 @@ clearWorkFiltersButton.addEventListener("click", () => {
   renderWorkDashboard();
 });
 
-[workFilterStartDate, workFilterEndDate, workFilterAssignee, workFilterStatus, workFilterCategory].forEach((control) => {
+[workSearchInput, workFilterStartDate, workFilterEndDate, workFilterAssignee, workFilterStatus, workFilterCategory].forEach((control) => {
   control.addEventListener("input", () => {
     renderWorkList();
     renderWorkDashboard();
   });
+});
+
+workUpdateSearchInput.addEventListener("input", () => {
+  const item = workItems.find((workItem) => workItem.id === currentWorkDetailId);
+  if (item) renderWorkUpdates(item);
 });
 
 populateFormControls();

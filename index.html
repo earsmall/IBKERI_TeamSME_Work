@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IBKERI Team SME</title>
-  <link rel="stylesheet" href="styles.css?v=20260827-login-security">
+  <link rel="stylesheet" href="styles.css?v=20260902-work-title-search">
   <script>
     (() => {
       const url = new URL(window.location.href);
@@ -100,6 +100,10 @@
         <button class="primary-button" id="newPostButton" type="button" aria-expanded="false" aria-controls="postPanel">&#49352;&#47196; &#47564;&#46308;&#44592;</button>
       </div>
       <section class="work-filters hidden" id="workFilters" aria-label="work status filters">
+        <div class="work-search-field">
+          <label for="workSearchInput">&#51228;&#47785; &#44160;&#49353;</label>
+          <input id="workSearchInput" type="search" placeholder="&#50629;&#47924; &#51228;&#47785; &#44160;&#49353;" autocomplete="off">
+        </div>
         <div>
           <label for="workFilterStartDate">&#49884;&#51089;&#51068;</label>
           <input id="workFilterStartDate" type="date">
@@ -694,6 +698,10 @@
                 <button class="primary-button" id="saveWorkUpdateButton" type="submit">&#46321;&#47197;</button>
               </div>
             </form>
+            <div class="work-update-search">
+              <label for="workUpdateSearchInput">&#51652;&#54665; &#54788;&#54889; &#51228;&#47785; &#44160;&#49353;</label>
+              <input id="workUpdateSearchInput" type="search" placeholder="&#51652;&#54665; &#54788;&#54889; &#51228;&#47785; &#44160;&#49353;" autocomplete="off">
+            </div>
             <div class="work-update-table-wrap">
               <table class="work-update-table">
                 <thead>
@@ -842,6 +850,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
   <script src="readings_export.js"></script>
-  <script src="script.js?v=20260827-korcham-link"></script>
+  <script src="script.js?v=20260902-work-title-search"></script>
 </body>
 </html>
