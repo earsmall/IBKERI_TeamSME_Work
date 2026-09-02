@@ -3134,7 +3134,11 @@ function getWorkCategoryClass(category) {
 function renderWorkUpdates(item) {
   const query = workUpdateSearchInput.value.trim().toLocaleLowerCase("ko-KR");
   const updates = [...(item.updates || [])]
-    .filter((update) => !query || String(update.title || "").toLocaleLowerCase("ko-KR").includes(query))
+    .filter((update) => {
+      if (!query) return true;
+      const searchableText = `${update.title || ""} ${update.content || ""}`.toLocaleLowerCase("ko-KR");
+      return searchableText.includes(query);
+    })
     .sort((a, b) => (normalizeDateValue(b.date) || "").localeCompare(normalizeDateValue(a.date) || ""));
   const canEdit = canEditWorkItem(item);
   workUpdateRows.replaceChildren();
