@@ -1911,15 +1911,19 @@ function renderLinkSites() {
       link.textContent = itemTitle;
       itemWrap.append(link);
       if (canEditLinks) {
+        itemWrap.classList.add("is-editable");
         const actions = document.createElement("div");
         actions.className = "link-site-item-actions";
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.textContent = "수정";
+        editButton.setAttribute("aria-label", `${itemTitle} 수정`);
         editButton.addEventListener("click", () => startLinkEdit(sectionIndex, itemIndex));
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
-        deleteButton.textContent = "삭제";
+        deleteButton.textContent = "×";
+        deleteButton.setAttribute("aria-label", `${itemTitle} 삭제`);
+        deleteButton.title = "삭제";
         deleteButton.addEventListener("click", () => deleteLinkSite(sectionIndex, itemIndex));
         actions.append(editButton, deleteButton);
         itemWrap.append(actions);

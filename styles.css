@@ -1871,7 +1871,11 @@ td:nth-child(5) {
   gap: 12px;
 }
 
-.link-sites-admin-bar p { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+.link-sites-admin-bar p { margin: 0; color: #b4c8db; font-size: 13px; font-weight: 700; }
+.link-sites-admin-bar .ghost-button {
+  background: #172b40;
+  color: #d7ebff;
+}
 .link-editor { display: grid; gap: 10px; }
 .link-editor-form { display: grid; grid-template-columns: 180px minmax(180px, 0.7fr) minmax(260px, 1.3fr) auto; gap: 10px; align-items: end; }
 .link-editor-form label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 800; }
@@ -1987,11 +1991,31 @@ td:nth-child(5) {
   text-decoration: none;
 }
 
-.link-site-item { display: grid; gap: 5px; }
+.link-site-item { display: grid; position: relative; min-width: 0; }
 .link-site-item .link-site-chip { height: 100%; }
-.link-site-item-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.link-site-item-actions button { min-height: 28px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; }
-.link-site-item-actions button:last-child { color: #b42318; }
+.link-site-item.is-editable .link-site-chip { padding-top: 29px; overflow-wrap: anywhere; }
+.link-site-item-actions {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  gap: 3px;
+}
+.link-site-item-actions button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 1px solid #35495d;
+  border-radius: 4px;
+  background: #172331;
+  color: #d7ebff;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.link-site-item-actions button:hover,
+.link-site-item-actions button:focus-visible { background: #263f58; }
+.link-site-item-actions button:last-child { color: #ffc0bd; font-size: 15px; }
 
 @media (max-width: 900px) {
   .link-editor-form { grid-template-columns: 1fr; }
@@ -2569,6 +2593,7 @@ td:nth-child(5) {
 .readings-tabs,
 .readings-calendar-card,
 .readings-list-card,
+.link-sites-admin-bar,
 .link-site-card,
 .sme-stats-intro,
 .sme-major-card,
