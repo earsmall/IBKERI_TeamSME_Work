@@ -19,6 +19,7 @@ const adminRolesRef = db.collection("settings").doc("adminRoles");
 const passwordSettingsRef = db.collection("settings").doc("passwords");
 const userAccessRef = db.collection("settings").doc("userAccess");
 const usersSettingsRef = db.collection("settings").doc("users");
+const linkSitesSettingsRef = db.collection("settings").doc("linkSites");
 const READINGS_EXPORT_URL = "readings_export.json";
 const READINGS_PAGE_SIZE = 20;
 const LINK_QUICK_SECTIONS = [
@@ -91,6 +92,7 @@ const LINK_SITE_SECTIONS = [
       ["중소기업중앙회", "https://www.kbiz.or.kr/ko/index/index.do"],
       ["대한상의", "https://www.korcham.net/nCham/Service/Main/appl/Main.asp"],
       ["법제처 국민참여입법센터", "https://opinion.lawmaking.go.kr/"],
+      ["KOVA 벤처기업협회", "https://www.venture.or.kr/home/kor/main.do"],
       ["한국벤처캐피탈 협회", "https://www.kvca.or.kr/"],
       ["벤처투자종합포털", "https://www.vcs.go.kr/web/portal/main"],
       ["국제금융센터", "https://www.kcif.or.kr/"],
@@ -329,6 +331,7 @@ let memoItems = [];
 let baseReadingItems = [];
 let firestoreReadingItems = [];
 let readingItems = [];
+let linkSiteSections = JSON.parse(JSON.stringify(LINK_SITE_SECTIONS));
 
 const loginView = document.querySelector("#loginView");
 const boardView = document.querySelector("#boardView");
@@ -425,6 +428,17 @@ const prevScheduleMonthButton = document.querySelector("#prevScheduleMonthButton
 const nextScheduleMonthButton = document.querySelector("#nextScheduleMonthButton");
 const linkSitesPanel = document.querySelector("#linkSitesPanel");
 const linkSitesGrid = document.querySelector("#linkSitesGrid");
+const linkSitesAdminBar = document.querySelector("#linkSitesAdminBar");
+const toggleLinkEditorButton = document.querySelector("#toggleLinkEditorButton");
+const linkEditor = document.querySelector("#linkEditor");
+const linkEditorForm = document.querySelector("#linkEditorForm");
+const linkEditorIndex = document.querySelector("#linkEditorIndex");
+const linkEditorSection = document.querySelector("#linkEditorSection");
+const linkEditorTitle = document.querySelector("#linkEditorTitle");
+const linkEditorUrl = document.querySelector("#linkEditorUrl");
+const cancelLinkEditButton = document.querySelector("#cancelLinkEditButton");
+const saveLinkButton = document.querySelector("#saveLinkButton");
+const linkEditorMessage = document.querySelector("#linkEditorMessage");
 const smeStatsPanel = document.querySelector("#smeStatsPanel");
 const smeStatsList = document.querySelector("#smeStatsList");
 const dashboardPanel = document.querySelector("#dashboardPanel");
@@ -839,6 +853,14 @@ function startFirestoreListeners() {
     renderAdminRows();
   }, (error) => {
     console.error("관리자 권한 정보를 불러오지 못했습니다.", error);
+  }));
+
+  firestoreUnsubscribers.push(onSnapshot(linkSitesSettingsRef, (snapshot) => {
+    const storedSections = snapshot.exists ? snapshot.data().sections : null;
+    linkSiteSections = normalizeLinkSiteSections(storedSections);
+    if (activeView === "link-sites") renderLinkSites();
+  }, (error) => {
+    console.error("링크사이트를 불러오지 못했습니다.", error);
   }));
 
   firestoreUnsubscribers.push(onSnapshot(passwordSettingsRef, (snapshot) => {
@@ -1749,8 +1771,88 @@ function renderDashboard() {
   syncDashboardZoomControl();
 }
 
+function normalizeLinkSiteSections(sections) {
+  if (!Array.isArray(sections) || sections.length === 0) {
+    return JSON.parse(JSON.stringify(LINK_SITE_SECTIONS));
+  }
+  return LINK_SITE_SECTIONS.map((defaultSection) => {
+    const stored = sections.find((section) => section && section.title === defaultSection.title);
+    const items = Array.isArray(stored?.items)
+      ? stored.items.map((item) => Array.isArray(item) ? { title: item[0], url: item[1] } : item)
+        .filter((item) => item && String(item.title || "").trim() && /^https?:\/\//i.test(String(item.url || "").trim()))
+        .map((item) => [String(item.title).trim(), String(item.url).trim()])
+      : defaultSection.items;
+    return { ...defaultSection, items };
+  });
+}
+
+function syncLinkEditorSections() {
+  linkEditorSection.replaceChildren(...linkSiteSections.map((section, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = section.title;
+    return option;
+  }));
+}
+
+function resetLinkEditorForm(message = "") {
+  linkEditorForm.reset();
+  linkEditorIndex.value = "";
+  saveLinkButton.textContent = "추가";
+  cancelLinkEditButton.classList.add("hidden");
+  linkEditorMessage.textContent = message;
+}
+
+async function saveLinkSites() {
+  if (!isAdminUser(getCurrentUser())) throw new Error("관리자만 링크를 저장할 수 있습니다.");
+  await setDoc(linkSitesSettingsRef, {
+    sections: linkSiteSections.map((section) => ({
+      title: section.title,
+      items: section.items.map(([title, url]) => ({ title, url }))
+    })),
+    updatedAt: new Date().toISOString(),
+    updatedBy: getCurrentUser()?.id || ""
+  });
+}
+
+function startLinkEdit(sectionIndex, itemIndex) {
+  const item = linkSiteSections[sectionIndex]?.items[itemIndex];
+  if (!item || !isAdminUser(getCurrentUser())) return;
+  linkEditor.classList.remove("hidden");
+  linkEditorSection.value = String(sectionIndex);
+  linkEditorTitle.value = item[0];
+  linkEditorUrl.value = item[1];
+  linkEditorIndex.value = `${sectionIndex}:${itemIndex}`;
+  saveLinkButton.textContent = "수정 저장";
+  cancelLinkEditButton.classList.remove("hidden");
+  linkEditorMessage.textContent = "";
+  linkEditorTitle.focus();
+}
+
+async function deleteLinkSite(sectionIndex, itemIndex) {
+  if (!isAdminUser(getCurrentUser())) return;
+  const item = linkSiteSections[sectionIndex]?.items[itemIndex];
+  if (!item || !window.confirm(`'${item[0]}' 링크를 삭제할까요?`)) return;
+  const previousSections = JSON.parse(JSON.stringify(linkSiteSections));
+  linkSiteSections[sectionIndex].items.splice(itemIndex, 1);
+  renderLinkSites();
+  try {
+    await saveLinkSites();
+    linkEditorMessage.textContent = "링크를 삭제했습니다.";
+  } catch (error) {
+    linkSiteSections = previousSections;
+    renderLinkSites();
+    console.error("링크 삭제에 실패했습니다.", error);
+    linkEditorMessage.textContent = "삭제하지 못했습니다. Firebase 권한과 연결 상태를 확인해주세요.";
+  }
+}
+
 function renderLinkSites() {
   linkSitesGrid.replaceChildren();
+  const canEditLinks = isAdminUser(getCurrentUser());
+  linkSitesAdminBar.classList.toggle("hidden", !canEditLinks);
+  if (!canEditLinks) linkEditor.classList.add("hidden");
+  syncLinkEditorSections();
   LINK_QUICK_SECTIONS.forEach((section) => {
     const card = document.createElement("article");
     card.className = "link-site-card";
@@ -1780,7 +1882,7 @@ function renderLinkSites() {
     linkSitesGrid.append(card);
   });
 
-  LINK_SITE_SECTIONS.forEach((section) => {
+  linkSiteSections.forEach((section, sectionIndex) => {
     const card = document.createElement("article");
     card.className = `link-site-card ${section.tone || ""}${section.wide ? " is-wide" : ""}`;
 
@@ -1798,20 +1900,76 @@ function renderLinkSites() {
     const list = document.createElement("div");
     list.className = "link-site-list";
 
-    section.items.forEach(([itemTitle, url]) => {
+    section.items.forEach(([itemTitle, url], itemIndex) => {
+      const itemWrap = document.createElement("div");
+      itemWrap.className = "link-site-item";
       const link = document.createElement("a");
       link.className = "link-site-chip";
       link.href = url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = itemTitle;
-      list.append(link);
+      itemWrap.append(link);
+      if (canEditLinks) {
+        const actions = document.createElement("div");
+        actions.className = "link-site-item-actions";
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "수정";
+        editButton.addEventListener("click", () => startLinkEdit(sectionIndex, itemIndex));
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "삭제";
+        deleteButton.addEventListener("click", () => deleteLinkSite(sectionIndex, itemIndex));
+        actions.append(editButton, deleteButton);
+        itemWrap.append(actions);
+      }
+      list.append(itemWrap);
     });
 
     card.append(head, list);
     linkSitesGrid.append(card);
   });
 }
+
+toggleLinkEditorButton.addEventListener("click", () => {
+  if (!isAdminUser(getCurrentUser())) return;
+  linkEditor.classList.toggle("hidden");
+  resetLinkEditorForm();
+});
+
+cancelLinkEditButton.addEventListener("click", () => resetLinkEditorForm());
+
+linkEditorForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!isAdminUser(getCurrentUser())) return;
+  const sectionIndex = Number(linkEditorSection.value);
+  const title = linkEditorTitle.value.trim();
+  const url = linkEditorUrl.value.trim();
+  if (!linkSiteSections[sectionIndex] || !title || !/^https?:\/\//i.test(url)) {
+    linkEditorMessage.textContent = "사이트 이름과 http(s) 주소를 정확히 입력해주세요.";
+    return;
+  }
+  const previousSections = JSON.parse(JSON.stringify(linkSiteSections));
+  const editing = linkEditorIndex.value.split(":").map(Number);
+  if (linkEditorIndex.value) {
+    const [oldSectionIndex, itemIndex] = editing;
+    linkSiteSections[oldSectionIndex].items.splice(itemIndex, 1);
+    linkSiteSections[sectionIndex].items.push([title, url]);
+  } else {
+    linkSiteSections[sectionIndex].items.push([title, url]);
+  }
+  renderLinkSites();
+  try {
+    await saveLinkSites();
+    resetLinkEditorForm(linkEditorIndex.value ? "링크를 수정했습니다." : "링크를 추가했습니다.");
+  } catch (error) {
+    linkSiteSections = previousSections;
+    renderLinkSites();
+    console.error("링크 저장에 실패했습니다.", error);
+    linkEditorMessage.textContent = "저장하지 못했습니다. Firebase 권한과 연결 상태를 확인해주세요.";
+  }
+});
 
 function showListView() {
   const user = getCurrentUser();

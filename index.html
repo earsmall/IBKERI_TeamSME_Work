@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IBKERI Team SME</title>
-  <link rel="stylesheet" href="styles.css?v=20260902-work-title-search">
+  <link rel="stylesheet" href="styles.css?v=20261202-link-editor">
   <script>
     (() => {
       const url = new URL(window.location.href);
@@ -293,6 +293,29 @@
       </section>
 
       <section class="link-sites-panel hidden" id="linkSitesPanel" aria-label="link sites">
+        <div class="link-sites-admin-bar hidden" id="linkSitesAdminBar">
+          <p>관리자는 이 화면에서 링크를 직접 추가·수정·삭제할 수 있습니다.</p>
+          <button class="ghost-button" id="toggleLinkEditorButton" type="button">링크 관리</button>
+        </div>
+        <section class="link-editor hidden" id="linkEditor" aria-label="링크 편집">
+          <form class="link-editor-form" id="linkEditorForm">
+            <input id="linkEditorIndex" type="hidden">
+            <label>분류
+              <select id="linkEditorSection" required></select>
+            </label>
+            <label>사이트 이름
+              <input id="linkEditorTitle" type="text" maxlength="80" required>
+            </label>
+            <label>주소
+              <input id="linkEditorUrl" type="url" placeholder="https://" required>
+            </label>
+            <div class="link-editor-actions">
+              <button class="secondary-button hidden" id="cancelLinkEditButton" type="button">수정 취소</button>
+              <button type="submit" id="saveLinkButton">추가</button>
+            </div>
+          </form>
+          <p class="form-message" id="linkEditorMessage" role="status"></p>
+        </section>
         <div class="link-sites-grid" id="linkSitesGrid"></div>
       </section>
 
@@ -850,6 +873,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
   <script src="readings_export.js"></script>
-  <script src="script.js?v=20260902-work-update-content-search"></script>
+  <script src="script.js?v=20261202-link-editor"></script>
 </body>
 </html>
