@@ -1883,6 +1883,15 @@ td:nth-child(5) {
 .link-editor-form select { min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
 .link-editor-actions { display: flex; gap: 8px; }
 
+.sme-stats-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sme-stats-form input,
+.sme-stats-form select {
+  min-width: 0;
+}
+
 .link-sites-grid {
   display: grid;
   grid-template-columns: 1fr;

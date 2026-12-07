@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IBKERI Team SME</title>
-  <link rel="stylesheet" href="styles.css?v=20261202-link-controls">
+  <link rel="stylesheet" href="styles.css?v=20261207-sme-stats-categories">
   <script>
     (() => {
       const url = new URL(window.location.href);
@@ -325,12 +325,15 @@
           <button class="ghost-button" id="manageSmeStatsButton" type="button">통계 관리</button>
         </div>
         <section class="link-editor hidden" id="smeStatsEditor" aria-label="통계 편집">
-          <form class="link-editor-form" id="smeStatsForm">
+          <form class="link-editor-form sme-stats-form" id="smeStatsForm">
             <label>분류
               <select id="smeStatsCategory" required></select>
             </label>
             <label>통계 이름
               <input id="smeStatsTitle" type="text" maxlength="200" required>
+            </label>
+            <label>자료 (자료명, 기관명)
+              <input id="smeStatsSource" type="text" maxlength="200" placeholder="중소기업 기본통계, 중소벤처기업부">
             </label>
             <label>주소
               <input id="smeStatsUrl" type="url" placeholder="https://" required>
@@ -338,6 +341,18 @@
             <div class="link-editor-actions">
               <button class="secondary-button" id="cancelSmeStatsButton" type="button">닫기</button>
               <button id="saveSmeStatsButton" type="submit">추가</button>
+            </div>
+          </form>
+          <form class="link-editor-form sme-stats-form" id="smeStatsCategoryForm">
+            <label>대분류
+              <input id="smeStatsGroupTitle" type="text" list="smeStatsGroupOptions" maxlength="80" required>
+              <datalist id="smeStatsGroupOptions"></datalist>
+            </label>
+            <label>하위 분류
+              <input id="smeStatsSubgroupTitle" type="text" maxlength="80" required>
+            </label>
+            <div class="link-editor-actions">
+              <button id="addSmeStatsCategoryButton" type="submit">분류 추가</button>
             </div>
           </form>
         </section>
@@ -892,6 +907,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
   <script src="readings_export.js"></script>
-  <script src="script.js?v=20261202-link-controls"></script>
+  <script src="script.js?v=20261207-sme-stats-categories"></script>
 </body>
 </html>
