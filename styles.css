@@ -2119,6 +2119,21 @@ td:nth-child(5) {
   gap: 8px;
 }
 
+.sme-stat-editable-row {
+  display: grid;
+  position: relative;
+  min-width: 0;
+}
+
+.sme-stat-editable-row .sme-stat-chip {
+  padding-top: 32px;
+  overflow-wrap: anywhere;
+}
+
+.sme-stat-editable-row .link-site-item-actions button {
+  font-size: 11px;
+}
+
 .sme-stat-chip {
   display: flex;
   align-items: flex-start;

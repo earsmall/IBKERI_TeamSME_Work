@@ -20,6 +20,7 @@ const passwordSettingsRef = db.collection("settings").doc("passwords");
 const userAccessRef = db.collection("settings").doc("userAccess");
 const usersSettingsRef = db.collection("settings").doc("users");
 const linkSitesSettingsRef = db.collection("settings").doc("linkSites");
+const smeStatsSettingsRef = db.collection("settings").doc("smeStats");
 const READINGS_EXPORT_URL = "readings_export.json";
 const READINGS_PAGE_SIZE = 20;
 const LINK_QUICK_SECTIONS = [
@@ -441,6 +442,15 @@ const saveLinkButton = document.querySelector("#saveLinkButton");
 const linkEditorMessage = document.querySelector("#linkEditorMessage");
 const smeStatsPanel = document.querySelector("#smeStatsPanel");
 const smeStatsList = document.querySelector("#smeStatsList");
+const smeStatsAdminBar = document.querySelector("#smeStatsAdminBar");
+const smeStatsEditor = document.querySelector("#smeStatsEditor");
+const smeStatsForm = document.querySelector("#smeStatsForm");
+const smeStatsCategory = document.querySelector("#smeStatsCategory");
+const smeStatsTitle = document.querySelector("#smeStatsTitle");
+const smeStatsUrl = document.querySelector("#smeStatsUrl");
+const smeStatsMessage = document.querySelector("#smeStatsMessage");
+const saveSmeStatsButton = document.querySelector("#saveSmeStatsButton");
+const cancelSmeStatsButton = document.querySelector("#cancelSmeStatsButton");
 const dashboardPanel = document.querySelector("#dashboardPanel");
 const dashboardSelect = document.querySelector("#dashboardSelect");
 const dashboardHelper = document.querySelector("#dashboardHelper");
@@ -863,6 +873,13 @@ function startFirestoreListeners() {
     console.error("링크사이트를 불러오지 못했습니다.", error);
   }));
 
+  firestoreUnsubscribers.push(onSnapshot(smeStatsSettingsRef, (snapshot) => {
+    smeStatsItems = readSmeStats(snapshot);
+    if (activeView === "sme-stats") renderSmeStats();
+  }, (error) => {
+    console.error("중소기업 통계를 불러오지 못했습니다.", error);
+  }));
+
   firestoreUnsubscribers.push(onSnapshot(passwordSettingsRef, (snapshot) => {
     passwordHashMap = snapshot.exists ? snapshot.data().hashes || {} : {};
   }, (error) => {
@@ -1033,6 +1050,8 @@ function syncCurrentUserRole() {
 }
 
 function setView(user) {
+  if (!isAdminUser(user)) closeSmeStatsEditor();
+  if (activeView === "sme-stats") renderSmeStats(user);
   if (user) {
     const wasLoggedOut = boardView.classList.contains("hidden");
     loginView.classList.add("hidden");
@@ -1625,9 +1644,130 @@ function formatStatMeta(meta) {
   return lead ? `< ${lead} >${rest ? `, ${rest}` : ""}` : meta;
 }
 
-function renderSmeStats() {
+const smeStatsCategories = SME_STATS_GROUPS.flatMap((group, groupIndex) =>
+  group.subgroups.map((subgroup, subgroupIndex) => ({
+    id: `${groupIndex}:${subgroupIndex}`,
+    label: `${group.title} / ${subgroup.title}`,
+    items: subgroup.items
+  }))
+);
+const defaultSmeStatsItems = smeStatsCategories.flatMap(({ id: category, items }) =>
+  items.map(([title, url], index) => ({ id: `${category}:${index}`, category, title, url }))
+);
+let smeStatsItems = defaultSmeStatsItems;
+let editingSmeStat = null;
+let savingSmeStats = false;
+
+function isSmeStatUrl(url) {
+  try {
+    return ["http:", "https:"].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+}
+
+function readSmeStats(snapshot) {
+  if (!snapshot.exists) return defaultSmeStatsItems;
+  const items = snapshot.data().items;
+  if (!Array.isArray(items)) return defaultSmeStatsItems;
+  return items.filter((item) => item && typeof item.id === "string"
+    && typeof item.title === "string" && isSmeStatUrl(item.url)
+    && smeStatsCategories.some(({ id }) => id === item.category));
+}
+
+function showSmeStatsMessage(message) {
+  smeStatsMessage.textContent = message;
+  smeStatsMessage.classList.toggle("hidden", !message);
+}
+
+function closeSmeStatsEditor() {
+  editingSmeStat = null;
+  smeStatsEditor.classList.add("hidden");
+  showSmeStatsMessage("");
+}
+
+function openSmeStatsEditor(item = null) {
+  if (!isAdminUser(getCurrentUser()) || savingSmeStats) return;
+  editingSmeStat = item;
+  smeStatsCategory.replaceChildren(...smeStatsCategories.map(({ id, label }) => new Option(label, id)));
+  smeStatsCategory.value = item?.category ?? smeStatsCategories[0].id;
+  smeStatsTitle.value = item?.title ?? "";
+  smeStatsUrl.value = item?.url ?? "";
+  saveSmeStatsButton.textContent = item ? "수정 저장" : "추가";
+  cancelSmeStatsButton.textContent = item ? "수정 취소" : "닫기";
+  showSmeStatsMessage("");
+  smeStatsEditor.classList.remove("hidden");
+  smeStatsTitle.focus();
+}
+
+async function saveSmeStat(previous, next) {
+  if (!isAdminUser(getCurrentUser()) || savingSmeStats) return;
+  savingSmeStats = true;
+  saveSmeStatsButton.disabled = true;
+  showSmeStatsMessage("저장 중입니다…");
+  try {
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(smeStatsSettingsRef);
+      if (!isAdminUser(getCurrentUser())) throw new Error("관리자 권한이 필요합니다.");
+      const items = [...readSmeStats(snapshot)];
+      if (previous) {
+        const index = items.findIndex(({ id }) => id === previous.id);
+        const current = items[index];
+        if (!current || current.title !== previous.title || current.url !== previous.url
+          || current.category !== previous.category) throw new Error("sme-stats/conflict");
+        if (next) items.splice(index, 1, next);
+        else items.splice(index, 1);
+      } else {
+        items.push(next);
+      }
+      transaction.set(smeStatsSettingsRef, { items }, { merge: true });
+    });
+    if (isAdminUser(getCurrentUser())) {
+      closeSmeStatsEditor();
+      showSmeStatsMessage(next ? (previous ? "통계를 수정했습니다." : "통계를 추가했습니다.") : "통계를 삭제했습니다.");
+    }
+  } catch (error) {
+    console.error("중소기업 통계 변경을 저장하지 못했습니다.", error);
+    if (isAdminUser(getCurrentUser())) {
+      if (error.message === "sme-stats/conflict") {
+        closeSmeStatsEditor();
+        showSmeStatsMessage("이미 변경된 통계입니다. 목록에서 다시 선택해 주세요.");
+      } else {
+        showSmeStatsMessage("변경사항을 저장하지 못했습니다. Firebase 권한과 연결 상태를 확인해 주세요.");
+      }
+    }
+  } finally {
+    savingSmeStats = false;
+    saveSmeStatsButton.disabled = false;
+  }
+}
+
+document.querySelector("#manageSmeStatsButton").addEventListener("click", () => {
+  if (savingSmeStats) return;
+  if (smeStatsEditor.classList.contains("hidden")) openSmeStatsEditor();
+  else closeSmeStatsEditor();
+});
+cancelSmeStatsButton.addEventListener("click", () => {
+  if (!savingSmeStats) closeSmeStatsEditor();
+});
+smeStatsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!isAdminUser(getCurrentUser()) || savingSmeStats) return;
+  const category = smeStatsCategory.value;
+  const title = smeStatsTitle.value.trim();
+  const url = smeStatsUrl.value.trim();
+  if (!title || !isSmeStatUrl(url) || !smeStatsCategories.some(({ id }) => id === category)) {
+    showSmeStatsMessage("분류와 통계 이름, HTTP 또는 HTTPS 주소를 확인해 주세요.");
+    return;
+  }
+  saveSmeStat(editingSmeStat, { id: editingSmeStat?.id ?? smeStatsSettingsRef.parent.doc().id, category, title, url });
+});
+
+function renderSmeStats(user = getCurrentUser()) {
   smeStatsList.replaceChildren();
-  SME_STATS_GROUPS.forEach((group) => {
+  const canEdit = isAdminUser(user);
+  smeStatsAdminBar.classList.toggle("hidden", !canEdit);
+  SME_STATS_GROUPS.forEach((group, groupIndex) => {
     const major = document.createElement("article");
     major.className = "sme-major-card";
 
@@ -1640,7 +1780,7 @@ function renderSmeStats() {
     const subGrid = document.createElement("div");
     subGrid.className = "sme-sub-grid";
 
-    group.subgroups.forEach((subgroup) => {
+    group.subgroups.forEach((subgroup, subgroupIndex) => {
       const sub = document.createElement("section");
       sub.className = "sme-sub-card";
 
@@ -1650,11 +1790,12 @@ function renderSmeStats() {
       const list = document.createElement("div");
       list.className = "sme-stat-link-list";
 
-      subgroup.items.forEach(([itemTitle, url]) => {
-        const parts = splitStatText(itemTitle);
+      const category = `${groupIndex}:${subgroupIndex}`;
+      smeStatsItems.filter((item) => item.category === category).forEach((item) => {
+        const parts = splitStatText(item.title);
         const link = document.createElement("a");
         link.className = "sme-stat-chip";
-        link.href = url;
+        link.href = item.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
 
@@ -1674,7 +1815,31 @@ function renderSmeStats() {
         }
 
         link.append(content);
-        list.append(link);
+        if (!canEdit) {
+          list.append(link);
+          return;
+        }
+
+        const row = document.createElement("div");
+        row.className = "sme-stat-editable-row";
+        const actions = document.createElement("div");
+        actions.className = "link-site-item-actions";
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "수정";
+        editButton.setAttribute("aria-label", `${item.title} 수정`);
+        editButton.addEventListener("click", () => openSmeStatsEditor(item));
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "삭제";
+        deleteButton.setAttribute("aria-label", `${item.title} 삭제`);
+        deleteButton.addEventListener("click", () => {
+          if (!isAdminUser(getCurrentUser()) || savingSmeStats) return;
+          if (window.confirm(`“${item.title}” 통계를 삭제하시겠습니까?`)) saveSmeStat(item, null);
+        });
+        actions.append(editButton, deleteButton);
+        row.append(link, actions);
+        list.append(row);
       });
 
       sub.append(subTitle, list);

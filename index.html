@@ -320,9 +320,28 @@
       </section>
 
       <section class="sme-stats-panel hidden" id="smeStatsPanel" aria-label="sme statistics">
-        <div class="sme-stats-intro">
-          <h2>통계목록 기준 반영</h2>
+        <div class="link-sites-admin-bar hidden" id="smeStatsAdminBar">
+          <p>관리자는 이 화면에서 통계를 직접 추가·수정·삭제할 수 있습니다.</p>
+          <button class="ghost-button" id="manageSmeStatsButton" type="button">통계 관리</button>
         </div>
+        <section class="link-editor hidden" id="smeStatsEditor" aria-label="통계 편집">
+          <form class="link-editor-form" id="smeStatsForm">
+            <label>분류
+              <select id="smeStatsCategory" required></select>
+            </label>
+            <label>통계 이름
+              <input id="smeStatsTitle" type="text" maxlength="200" required>
+            </label>
+            <label>주소
+              <input id="smeStatsUrl" type="url" placeholder="https://" required>
+            </label>
+            <div class="link-editor-actions">
+              <button class="secondary-button" id="cancelSmeStatsButton" type="button">닫기</button>
+              <button id="saveSmeStatsButton" type="submit">추가</button>
+            </div>
+          </form>
+        </section>
+        <p class="form-message hidden" id="smeStatsMessage" role="status"></p>
         <div class="sme-stats-list" id="smeStatsList"></div>
       </section>
 
